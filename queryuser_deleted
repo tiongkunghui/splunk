@@ -1,0 +1,18 @@
+index=cs_dc_win_syslogs source="WinEventLog:Security" EventCode=4726
+("sriramb" OR "eddieng")
+| rex field=Message "Account Name:\s+(?<DeletedAccount>[^\r\n]+)"
+| rex field=Message "Subject:\s+Security ID:\s+[^\r\n]+\s+Account Name:\s+(?<DeletedBy>[^\r\n]+)"
+| eval Actor=coalesce(SubjectUserName,user,DeletedBy)
+| eval Target=coalesce(TargetUserName,DeletedAccount)
+| eval Caller=coalesce(CallerComputerName,WorkstationName,ComputerName)
+| table _time host Actor Caller Target EventCode Message
+| sort -_time
+
+
+index=cs_dc_win_syslogs source="WinEventLog:Security" EventCode=4726 earliest=-24h
+| rex field=Message "Subject:\s+Security ID:\s+[^\r\n]+\s+Account Name:\s+(?<Actor>[^\r\n]+)"
+| rex field=Message "Target Account:\s+Security ID:\s+[^\r\n]+\s+Account Name:\s+(?<Target>[^\r\n]+)"
+| eval Caller=coalesce(CallerComputerName,WorkstationName,ComputerName)
+| search Actor="iga-svc"
+| table _time host Actor Caller Target EventCode
+| sort -_time
